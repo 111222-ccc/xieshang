@@ -1,0 +1,509 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>参会抽取·会议通知·自动群发</title>
+<style>
+  * {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+    font-family: "Microsoft YaHei", sans-serif;
+  }
+  body {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    padding: 20px;
+    min-height: 100vh;
+  }
+  .container {
+    max-width: 800px;
+    margin: 0 auto;
+    background: #ffffff;
+    border-radius: 20px;
+    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+    padding: 40px;
+  }
+  h2 {
+    text-align: center;
+    color: #1f2937;
+    margin-bottom: 30px;
+    font-size: 28px;
+    font-weight: 700;
+  }
+  .tab {
+    display: flex;
+    gap: 10px;
+    margin-bottom: 28px;
+    background: #f3f4f6;
+    padding: 6px;
+    border-radius: 12px;
+  }
+  .tab button {
+    flex: 1;
+    padding: 14px 20px;
+    border: none;
+    border-radius: 10px;
+    background: transparent;
+    color: #6b7280;
+    font-weight: 600;
+    font-size: 15px;
+    cursor: pointer;
+    transition: all 0.3s;
+  }
+  .tab button.active {
+    background: #3b82f6;
+    color: #ffffff;
+    box-shadow: 0 4px 12px rgba(59, 130, 246, 0.3);
+  }
+  .page {
+    display: none;
+  }
+  .page.active {
+    display: block;
+    animation: fadeIn 0.3s ease;
+  }
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  .group {
+    margin-bottom: 24px;
+  }
+  label {
+    display: block;
+    margin-bottom: 10px;
+    font-weight: 600;
+    color: #374151;
+    font-size: 15px;
+  }
+  textarea, input, select {
+    width: 100%;
+    padding: 14px 16px;
+    border: 2px solid #e5e7eb;
+    border-radius: 12px;
+    font-size: 15px;
+    transition: all 0.3s;
+  }
+  textarea:focus, input:focus, select:focus {
+    outline: none;
+    border-color: #3b82f6;
+    box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+  }
+  textarea {
+    height: 140px;
+    resize: vertical;
+    line-height: 1.6;
+  }
+  .file-box {
+    border: 2px dashed #d1d5db;
+    border-radius: 12px;
+    padding: 32px;
+    text-align: center;
+    background: #f9fafb;
+    transition: all 0.3s;
+    cursor: pointer;
+  }
+  .file-box:hover {
+    border-color: #3b82f6;
+    background: #eff6ff;
+  }
+  #fileInput {
+    display: none;
+  }
+  .file-label {
+    display: inline-block;
+    padding: 12px 28px;
+    background: #3b82f6;
+    color: white;
+    border-radius: 10px;
+    cursor: pointer;
+    font-weight: 600;
+    font-size: 15px;
+  }
+  .tip {
+    font-size: 13px;
+    color: #6b7280;
+    margin-top: 12px;
+    line-height: 1.5;
+  }
+  .row {
+    display: flex;
+    gap: 12px;
+    margin-top: 16px;
+  }
+  .btn {
+    flex: 1;
+    padding: 14px 28px;
+    border: none;
+    border-radius: 12px;
+    color: #ffffff;
+    font-weight: 600;
+    font-size: 15px;
+    cursor: pointer;
+    transition: all 0.3s;
+  }
+  .btn-red { background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%); }
+  .btn-blue { background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%); }
+  .btn-green { background: linear-gradient(135deg, #10b981 0%, #059669 100%); }
+  .btn-gray { background: linear-gradient(135deg, #6b7280 0%, #4b5563 100%); }
+  .btn:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 20px rgba(0,0,0,0.2);
+  }
+  .btn:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+    transform: none;
+  }
+  .box {
+    background: #f9fafb;
+    border-radius: 12px;
+    padding: 20px;
+    margin-top: 12px;
+    min-height: 80px;
+    white-space: pre-line;
+    line-height: 1.8;
+    color: #374151;
+    font-size: 15px;
+    border: 1px solid #e5e7eb;
+  }
+  .status {
+    margin-top: 16px;
+    padding: 16px;
+    border-radius: 12px;
+    font-size: 14px;
+    line-height: 1.6;
+    display: none;
+  }
+  .status.show {
+    display: block;
+  }
+  .success { 
+    background: #d1fae5; 
+    color: #065f46; 
+    border: 1px solid #a7f3d0;
+  }
+  .error { 
+    background: #fee2e2; 
+    color: #991b1b; 
+    border: 1px solid #fecaca;
+  }
+  .info {
+    background: #dbeafe;
+    color: #1e40af;
+    border: 1px solid #bfdbfe;
+  }
+  .progress-bar {
+    width: 100%;
+    height: 8px;
+    background: #e5e7eb;
+    border-radius: 4px;
+    margin-top: 12px;
+    overflow: hidden;
+    display: none;
+  }
+  .progress-bar.show {
+    display: block;
+  }
+  .progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, #3b82f6, #10b981);
+    width: 0%;
+    transition: width 0.3s ease;
+  }
+  .hidden {
+    display: none !important;
+  }
+</style>
+</head>
+<body>
+<div class="container">
+  <h2>📧 参会抽取 · 会议通知 · QQ邮件群发</h2>
+
+  <div class="tab">
+    <button class="tab-btn active" onclick="switchPage(0)">1️⃣ 人员抽取</button>
+    <button class="tab-btn" onclick="switchPage(1)">2️⃣ 会议设置</button>
+  </div>
+
+  <!-- 页面1：人员抽取 -->
+  <div class="page active" id="page1">
+    <div class="group">
+      <label>选择导入方式</label>
+      <div class="row">
+        <button class="btn btn-blue" onclick="showInputMode('file')" style="flex: 1;">📁 上传文档</button>
+        <button class="btn btn-green" onclick="showInputMode('input')" style="flex: 1;">📝 手动输入</button>
+      </div>
+    </div>
+
+    <div id="fileMode" class="group hidden">
+      <div class="file-box" onclick="document.getElementById('fileInput').click()">
+        <label class="file-label">选择 TXT / CSV 文件</label>
+        <input type="file" id="fileInput" accept=".txt,.csv">
+        <div class="tip">格式：一行一个，姓名,邮箱（例：张三,zhangsan@qq.com）</div>
+      </div>
+    </div>
+
+    <div id="inputMode" class="group">
+      <textarea id="userList" placeholder="请按格式输入：姓名,邮箱
+
+示例：
+张三,zhangsan@qq.com
+李四,lisi@163.com
+王五,wangwu@gmail.com"></textarea>
+    </div>
+
+    <div class="group">
+      <label>抽取人数</label>
+      <input type="number" id="drawCount" min="1" placeholder="请输入要抽取的人数">
+    </div>
+
+    <div class="row">
+      <button class="btn btn-red" onclick="randomDraw()">🎲 随机抽取</button>
+      <button class="btn btn-gray" onclick="exportSelectedList()">📥 导出名单</button>
+    </div>
+
+    <div class="group">
+      <label>✅ 抽取结果</label>
+      <div class="box" id="selectedResult">暂未抽取人员</div>
+    </div>
+  </div>
+
+  <!-- 页面2：会议设置 -->
+  <div class="page" id="page2">
+    <div class="group">
+      <label>会议主题</label>
+      <input id="meetingTitle" placeholder="例如：项目周例会">
+    </div>
+    <div class="group">
+      <label>会议时间</label>
+      <input type="datetime-local" id="meetingTime">
+    </div>
+    <div class="group">
+      <label>会议地点</label>
+      <input id="meetingPlace" placeholder="例如：3楼会议室">
+    </div>
+    <div class="group">
+      <label>提前提醒时间</label>
+      <select id="remindBefore">
+        <option value="5">5分钟</option>
+        <option value="10">10分钟</option>
+        <option value="15" selected>15分钟</option>
+        <option value="30">30分钟</option>
+      </select>
+    </div>
+
+    <div class="row" style="margin-top:8px;">
+      <button class="btn btn-green" onclick="generateNotice()" style="flex: 1;">✨ 生成会议通知</button>
+      <button class="btn btn-blue" onclick="autoSendAll()" id="sendBtn" style="flex: 1;">🚀 一键发送邮件</button>
+    </div>
+
+    <div class="progress-bar" id="progressBar">
+      <div class="progress-fill" id="progressFill"></div>
+    </div>
+
+    <div class="group">
+      <label>📩 会议通知内容</label>
+      <div class="box" id="noticeContent">请先抽取人员并填写会议信息</div>
+    </div>
+
+    <div id="sendStatus" class="status"></div>
+  </div>
+</div>
+
+<script>
+let selectedUsers = [];
+let finalNotice = "";
+
+// 切换页面
+function switchPage(index) {
+  const pages = document.querySelectorAll('.page');
+  const tabs = document.querySelectorAll('.tab-btn');
+  pages.forEach(p => p.classList.remove('active'));
+  tabs.forEach(t => t.classList.remove('active'));
+  pages[index].classList.add('active');
+  tabs[index].classList.add('active');
+}
+
+// 切换输入模式
+function showInputMode(mode) {
+  document.getElementById('fileMode').classList.toggle('hidden', mode !== 'file');
+  document.getElementById('inputMode').classList.toggle('hidden', mode !== 'input');
+}
+
+// 文件上传
+document.getElementById('fileInput').addEventListener('change', function(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = ev => {
+    document.getElementById('userList').value = ev.target.result;
+    alert('✅ 文件读取成功');
+  };
+  reader.readAsText(file, 'UTF-8');
+});
+
+// 随机抽取
+function randomDraw() {
+  const text = document.getElementById('userList').value.trim();
+  if (!text) { 
+    alert('请输入名单');
+    return; 
+  }
+
+  const users = text.split('\n')
+    .map(i => i.trim())
+    .filter(Boolean)
+    .map(line => {
+      const [name, email] = line.split(',');
+      return { name: name?.trim(), email: email?.trim() };
+    })
+    .filter(u => u.name && u.email);
+
+  if (users.length === 0) { 
+    alert('名单格式错误，需要"姓名,邮箱"格式');
+    return; 
+  }
+
+  const need = parseInt(document.getElementById('drawCount').value);
+  if (!need || need < 1 || need > users.length) { 
+    alert(`抽取人数无效（应在1-${users.length}之间）`);
+    return; 
+  }
+
+  const tmp = [...users];
+  selectedUsers = [];
+  for (let i = 0; i < need; i++) {
+    const idx = Math.floor(Math.random() * tmp.length);
+    selectedUsers.push(tmp[idx]);
+    tmp.splice(idx, 1);
+  }
+
+  document.getElementById('selectedResult').innerText =
+    selectedUsers.map(o => `${o.name} | ${o.email}`).join('\n');
+    
+  alert(`✅ 成功抽取 ${selectedUsers.length} 人`);
+}
+
+// 导出名单
+function exportSelectedList() {
+  if (selectedUsers.length === 0) { 
+    alert('请先抽取');
+    return; 
+  }
+  const content = selectedUsers.map(o => `${o.name},${o.email}`).join('\n');
+  const blob = new Blob([content], { type: 'text/plain;charset=utf-8' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = '参会名单.txt';
+  a.click();
+}
+
+// 生成会议通知
+function generateNotice() {
+  if (selectedUsers.length === 0) { 
+    alert('请先抽取人员');
+    return; 
+  }
+
+  const title = document.getElementById('meetingTitle').value || '会议通知';
+  const time = document.getElementById('meetingTime').value || '未设置';
+  const place = document.getElementById('meetingPlace').value || '未设置';
+  const before = document.getElementById('remindBefore').value;
+
+  finalNotice = `【会议通知】${title}
+时间：${time.replace('T', ' ')}
+地点：${place}
+请提前${before}分钟到场。`;
+
+  document.getElementById('noticeContent').innerText = finalNotice;
+  alert('✅ 会议通知已生成');
+}
+
+// 显示状态
+function showStatus(msg, type) {
+  const status = document.getElementById('sendStatus');
+  status.className = `status ${type} show`;
+  status.innerText = msg;
+}
+
+// 更新进度条
+function updateProgress(current, total) {
+  const bar = document.getElementById('progressBar');
+  const fill = document.getElementById('progressFill');
+  bar.classList.add('show');
+  const percent = (current / total) * 100;
+  fill.style.width = percent + '%';
+}
+
+// 一键发送邮件 - 关键修复版
+async function autoSendAll() {
+  console.log('=== 开始发送邮件 ===');
+  
+  if (selectedUsers.length === 0) {
+    alert('请先抽取人员');
+    return;
+  }
+  if (!finalNotice) {
+    alert('请先生成会议通知');
+    return;
+  }
+
+  const btn = document.getElementById('sendBtn');
+  btn.disabled = true;
+  btn.innerText = '⏳ 发送中...';
+  
+  showStatus('正在发送邮件，请稍候...', 'info');
+  updateProgress(0, selectedUsers.length);
+
+  try {
+    console.log('准备发送请求到 /api/send');
+    console.log('请求数据:', {
+      userListText: document.getElementById('userList').value,
+      drawCount: parseInt(document.getElementById('drawCount').value),
+      meetingTitle: document.getElementById('meetingTitle').value,
+      meetingTime: document.getElementById('meetingTime').value,
+      meetingPlace: document.getElementById('meetingPlace').value,
+      remindBefore: document.getElementById('remindBefore').value
+    });
+
+    const res = await fetch('/api/send', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        userListText: document.getElementById('userList').value,
+        drawCount: parseInt(document.getElementById('drawCount').value),
+        meetingTitle: document.getElementById('meetingTitle').value,
+        meetingTime: document.getElementById('meetingTime').value,
+        meetingPlace: document.getElementById('meetingPlace').value,
+        remindBefore: document.getElementById('remindBefore').value
+      })
+    });
+
+    console.log('收到响应:', res.status);
+    const result = await res.json();
+    console.log('响应数据:', result);
+    
+    if (result.success) {
+      updateProgress(selectedUsers.length, selectedUsers.length);
+      showStatus(
+        `✅ 邮件发送成功！\n成功发送：${result.count} 封邮件`,
+        'success'
+      );
+    } else {
+      showStatus('❌ 发送失败：' + result.msg, 'error');
+    }
+  } catch (e) {
+    console.error('发送出错:', e);
+    showStatus('❌ 请求失败：' + e.message + '\n请确保后端服务已启动（node server.js）', 'error');
+  } finally {
+    btn.disabled = false;
+    btn.innerText = '🚀 一键发送邮件';
+    setTimeout(() => {
+      document.getElementById('progressBar').classList.remove('show');
+    }, 2000);
+  }
+}
+</script>
+</body>
+</html>
